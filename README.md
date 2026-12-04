@@ -10,7 +10,7 @@ Askific finds the questions people ask over and over — on Reddit, YouTube, Goo
 
 ## This repo
 
-The current site is a single self-contained `index.html` (design sample v4) containing:
+The current site is a single self-contained `index.html` (design sample v5) containing:
 
 - Home page with live search and pagination (20 posts per page)
 - Three fully themed articles — *Do Trees Die of Old Age?*, *The Weirdest Animals at the Bottom of the Sea*, *Does My Cat Know I Love Him?* — each with a left table of contents, embedded video, per-topic tool, FAQ and SEO structured data (Article / FAQ / Video JSON-LD)

@@ -1009,30 +1009,45 @@ function updDepth(){
 window.addEventListener('scroll', function(){ updDepth(); spy(); }, {passive:true});
 window.addEventListener('hashchange', function(){ var n=(location.hash||'#home').slice(1); if(views.indexOf(n)>=0) go(n); });
 /* ---- leads ---- */
-function storeLead(tool, payload){
+var SB_URL = 'https://vnuyffkevrmlcmheachl.supabase.co';
+var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZudXlmZmtldnJtbGNtaGVhY2hsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMzE4MzUsImV4cCI6MjExMTkwNzgzNX0.W9KPAp-qqg7zxAL3Juc5DRtsonhjhpYyKKgWhOqdYLs';
+function postLead(row){
   try{
     var all = JSON.parse(localStorage.getItem('ae_saves')||'[]');
-    all.push({tool:tool, data:payload, at:new Date().toISOString()});
+    all.push({row:row, at:new Date().toISOString()});
     localStorage.setItem('ae_saves', JSON.stringify(all));
+  }catch(e){}
+  try{
+    fetch(SB_URL+'/rest/v1/leads', {
+      method:'POST', keepalive:true,
+      headers:{'apikey':SB_KEY, 'Authorization':'Bearer '+SB_KEY, 'Content-Type':'application/json', 'Prefer':'return=minimal'},
+      body: JSON.stringify(row)
+    }).catch(function(){});
   }catch(e){}
 }
 function saveLead(tool){
   var email = document.getElementById(tool+'-email').value;
   if(!email || email.indexOf('@')<0){ alert('Please enter a valid email so we can save it for you.'); return; }
-  storeLead(tool, {email:email});
+  var name = null;
+  var nameId = {tree:'tree-name', ds:'ds-name-in'}[tool];
+  if(nameId){ var ne = document.getElementById(nameId); if(ne && ne.value) name = ne.value; }
+  var data = window['_leadData_'+tool] || {};
+  if(tool==='cat'){ var cn = document.getElementById('cat-name'); if(cn && cn.value) data = Object.assign({}, data, {cat_name: cn.value}); }
+  postLead({email:email, name:name, source:tool, data:data});
   document.getElementById(tool+'-save').style.display='none';
   document.getElementById(tool+'-saved').style.display='block';
 }
 function nlSubmit(ev){
   ev.preventDefault();
   var email = document.getElementById('nl-email').value;
-  storeLead('newsletter', {email:email});
+  postLead({email:email, name:null, source:'newsletter', data:{}});
   document.getElementById('nl-done').style.display='block';
   return false;
 }
 function delRequest(){
   var email = document.getElementById('del-email').value;
   if(!email || email.indexOf('@')<0){ alert('Please enter the email you used on this site.'); return; }
+  postLead({email:email, name:null, source:'deletion-request', data:{}});
   document.getElementById('del-done').style.display='block';
 }
 /* ---- tree tool ---- */
@@ -1045,6 +1060,7 @@ function treeCalc(){
   var co2 = Math.round(age*21*0.6 + dia*4);
   document.getElementById('tree-age').textContent = 'About '+age+' years old';
   document.getElementById('tree-detail').textContent = 'That trunk is roughly '+dia.toFixed(1)+' inches across. A tree this size pulls in about '+(Math.max(10,Math.round(dia*1.4)))+' kg of CO₂ a year, and over its life it has stored on the order of '+co2.toLocaleString()+' kg. If it stays healthy, remember: nothing inside it is counting down.';
+  window._leadData_tree = {species: document.getElementById('tree-species').selectedOptions[0].text, girth_in: girth, est_age_years: age};
   document.getElementById('tree-result').style.display='block';
   document.getElementById('tree-save').style.display='block';
 }
@@ -1066,6 +1082,7 @@ function dsShow(){
   document.getElementById('ds-marker').style.left = d.pct+'%';
   document.getElementById('ds-depth').textContent = 'Depth: '+d.depth+'  ·  (bar shows depth vs. the 4,800 m of this story)';
   document.getElementById('ds-fact').innerHTML = '<strong>Wow fact:</strong> '+d.fact;
+  window._leadData_ds = {animal: d.name, where: d.where, depth: d.depth};
   document.getElementById('ds-result').style.display='block';
   document.getElementById('ds-save').style.display='block';
 }
@@ -1090,6 +1107,7 @@ function catScore(){
   else { verdict = 'Bonded. You\u2019re His Person.'; explain = 'Score '+total+'/12. Slow blinks, shadowing, sleeping on you — that\u2019s the full attachment pattern researchers measured in 2019. Two in three cats bond this way. Yours is clearly one of them.'; }
   document.getElementById('cat-verdict').textContent = verdict;
   document.getElementById('cat-explain').textContent = explain;
+  window._leadData_cat = {score: total, verdict: verdict};
   document.getElementById('cat-result').style.display='block';
   document.getElementById('cat-save').style.display='block';
 }
